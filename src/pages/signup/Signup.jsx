@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "./Signup.css";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import "../../styles/auth.css";
+import { getLoggedInUser, registerUser } from "../../lib/auth";
 
 function Signup() {
     const navigate = useNavigate();
@@ -9,135 +10,166 @@ function Signup() {
     const [name, setName] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [message, setMessage] = useState("");
-    const [messageColor, setMessageColor] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [feedback, setFeedback] = useState(null);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+    const currentUser = getLoggedInUser();
 
-        if (password !== confirmPassword) {
-            setMessage("Passwords do not match!");
-            setMessageColor("red");
+    if (currentUser) {
+        return <Navigate to="/home" replace />;
+    }
+
+    const handleSubmit = (event) => {
+        event.preventDefault();
+
+        if (!uid.trim() || !name.trim() || !password.trim() || !confirmPassword.trim()) {
+            setFeedback({ type: "error", message: "Please fill in every field." });
             return;
         }
 
-        const existingUser = localStorage.getItem(`user_${uid}`);
-
-        if (existingUser) {
-            setMessage("This UID is already registered!");
-            setMessageColor("red");
+        if (password.trim() !== confirmPassword.trim()) {
+            setFeedback({ type: "error", message: "Passwords do not match." });
             return;
         }
 
-        const user = {
-            uid: uid,
-            name: name,
-            password: password
-        };
+        const result = registerUser({ uid, name, password });
 
-        localStorage.setItem(
-            `user_${uid}`,
-            JSON.stringify(user)
-        );
+        if (!result.ok) {
+            setFeedback({ type: "error", message: result.error });
+            return;
+        }
 
-        setMessage("Account created successfully!");
-        setMessageColor("cyan");
-
-        setUid("");
-        setName("");
-        setPassword("");
-        setConfirmPassword("");
+        navigate("/", {
+            replace: true,
+            state: {
+                notice: "Account created. Log in with your new UID to continue.",
+                from: "/home"
+            }
+        });
     };
 
     return (
-        <main className="signup-page">
-            <div className="signup-container">
-
-                <div className="signup-header">
-                    <h2>Create Account</h2>
-                    <p>Join Rajagiri OLX</p>
-                </div>
-
-                <form onSubmit={handleSubmit}>
-
-                    <label htmlFor="uid">
-                        College UID
-                    </label>
-
-                    <input
-                        type="text"
-                        id="uid"
-                        placeholder="Enter your college UID"
-                        value={uid}
-                        onChange={(e) => setUid(e.target.value)}
-                        required
-                    />
-
-                    <label htmlFor="name">
-                        Name
-                    </label>
-
-                    <input
-                        type="text"
-                        id="name"
-                        placeholder="Enter your name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                    />
-
-                    <label htmlFor="password">
-                        Password
-                    </label>
-
-                    <input
-                        type="password"
-                        id="password"
-                        placeholder="Create a password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                    />
-
-                    <label htmlFor="confirmPassword">
-                        Confirm Password
-                    </label>
-
-                    <input
-                        type="password"
-                        id="confirmPassword"
-                        placeholder="Confirm your password"
-                        value={confirmPassword}
-                        onChange={(e) =>
-                            setConfirmPassword(e.target.value)
-                        }
-                        required
-                    />
-
-                    <button
-                        className="signup-main-btn"
-                        type="submit"
-                    >
-                        Sign Up
-                    </button>
-
-                    <p
-                        className="signup-message"
-                        style={{ color: messageColor }}
-                    >
-                        {message}
-                    </p>
-
-                    <p className="login-link">
-                        Already have an account?{" "}
-                        <span
-                            onClick={() => navigate("/")}
-                        >
-                            Login
+        <main className="auth-page">
+            <div className="auth-shell">
+                <section className="auth-showcase" aria-label="About Spot">
+                    <Link to="/" className="auth-brand">
+                        <img src="/images/logo.jpg" alt="" />
+                        <span>
+                            <strong>Spot.</strong>
+                            <small>Rajagiri Marketplace</small>
                         </span>
-                    </p>
+                    </Link>
 
-                </form>
+                    <div className="auth-showcase__copy">
+                        <span className="auth-kicker">Join the campus marketplace</span>
+                        <h1>Turn things you no longer need into someone else&apos;s find.</h1>
+                        <p>
+                            Create a Spot account to save listings, message sellers, and put
+                            your own items on the marketplace.
+                        </p>
+                    </div>
+
+                    <p className="auth-showcase__foot">Spot / Rajagiri Marketplace · Student prototype</p>
+                </section>
+
+                <section className="auth-panel">
+                    <div className="auth-card">
+                        <div className="auth-card__header">
+                            <h2>Create your account</h2>
+                            <p>Use your College UID so buyers and sellers know you are part of the campus.</p>
+                        </div>
+
+                        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+                            <div className="field">
+                                <label className="field-label" htmlFor="signup-uid">
+                                    College UID
+                                </label>
+                                <input
+                                    className="input"
+                                    id="signup-uid"
+                                    type="text"
+                                    placeholder="Example: U2403000"
+                                    value={uid}
+                                    onChange={(event) => setUid(event.target.value)}
+                                    autoComplete="username"
+                                    required
+                                />
+                            </div>
+
+                            <div className="field">
+                                <label className="field-label" htmlFor="signup-name">
+                                    Full name
+                                </label>
+                                <input
+                                    className="input"
+                                    id="signup-name"
+                                    type="text"
+                                    placeholder="Enter your name"
+                                    value={name}
+                                    onChange={(event) => setName(event.target.value)}
+                                    autoComplete="name"
+                                    required
+                                />
+                            </div>
+
+                            <div className="field">
+                                <label className="field-label" htmlFor="signup-password">
+                                    Password
+                                </label>
+                                <div className="password-field">
+                                    <input
+                                        className="input"
+                                        id="signup-password"
+                                        type={showPassword ? "text" : "password"}
+                                        placeholder="At least 8 characters"
+                                        value={password}
+                                        onChange={(event) => setPassword(event.target.value)}
+                                        autoComplete="new-password"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="password-toggle"
+                                        onClick={() => setShowPassword((visible) => !visible)}
+                                        aria-label={showPassword ? "Hide password" : "Show password"}
+                                    >
+                                        {showPassword ? "Hide" : "Show"}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="field">
+                                <label className="field-label" htmlFor="signup-confirm">
+                                    Confirm password
+                                </label>
+                                <input
+                                    className="input"
+                                    id="signup-confirm"
+                                    type={showPassword ? "text" : "password"}
+                                    placeholder="Re-enter your password"
+                                    value={confirmPassword}
+                                    onChange={(event) => setConfirmPassword(event.target.value)}
+                                    autoComplete="new-password"
+                                    required
+                                />
+                            </div>
+
+                            {feedback && (
+                                <div className="alert alert--error" role="alert">
+                                    {feedback.message}
+                                </div>
+                            )}
+
+                            <button type="submit" className="btn btn-primary btn-lg btn-block auth-submit">
+                                Create account
+                            </button>
+                        </form>
+
+                        <p className="auth-switch">
+                            Already have an account? <Link to="/">Log in</Link>
+                        </p>
+                    </div>
+                </section>
             </div>
         </main>
     );

@@ -1,454 +1,431 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "./Product.css";
+import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
+import Nav from "../../components/nav/nav";
+import Footer from "../../components/Footer/Footer";
+import ProductCard from "../../components/ProductCard/ProductCard";
+import useSavedIds from "../../hooks/useSavedIds";
+import {
+    CATEGORIES,
+    CONDITIONS,
+    DEFAULT_CATEGORY,
+    DEFAULT_CONDITION,
+    DEFAULT_SORT,
+    PRICE_PRESETS,
+    SORT_OPTIONS
+} from "../../data/catalog";
+import { getAllListings } from "../../lib/listings";
+import "./Buy.css";
 
-import products from "../../data/products";
-import Nav from "../../components/Nav/Nav";
+const PAGE_SIZE = 8;
 
 function Buy() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const { savedIds, toggleSaved } = useSavedIds();
 
-    const navigate = useNavigate();
+    const query = searchParams.get("q") || "";
+    const requestedCategory = searchParams.get("category") || DEFAULT_CATEGORY;
+    const requestedCondition = searchParams.get("condition") || DEFAULT_CONDITION;
+    const requestedSort = searchParams.get("sort") || DEFAULT_SORT;
+    const requestedPrice = searchParams.get("maxPrice") || "";
 
-    const [category, setCategory] = useState("All Categories");
-    const [condition, setCondition] = useState("All");
-    const [maxPrice, setMaxPrice] = useState("");
-    const [sortBy, setSortBy] = useState("Default");
+    const category = CATEGORIES.includes(requestedCategory) ? requestedCategory : DEFAULT_CATEGORY;
+    const condition = CONDITIONS.includes(requestedCondition) ? requestedCondition : DEFAULT_CONDITION;
+    const sortBy = SORT_OPTIONS.includes(requestedSort) ? requestedSort : DEFAULT_SORT;
+    const maxPrice =
+        requestedPrice !== "" &&
+        Number.isFinite(Number(requestedPrice)) &&
+        Number(requestedPrice) >= 0
+            ? requestedPrice
+            : "";
+    const verifiedOnly = searchParams.get("verified") === "1";
 
+    const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-    // =========================
-    // FILTER PRODUCTS
-    // =========================
+    const allListings = useMemo(() => getAllListings(), []);
 
-    const filteredProducts = products
-        .filter((product) => {
+    const setFilter = (key, value) => {
+        const next = new URLSearchParams(searchParams);
 
-            const categoryMatch =
-                category === "All Categories" ||
-                product.category === category;
+        if (value === "" || value === null || value === undefined) next.delete(key);
+        else next.set(key, value);
 
-            const conditionMatch =
-                condition === "All" ||
-                product.condition === condition;
-
-            const priceMatch =
-                maxPrice === "" ||
-                product.price <= Number(maxPrice);
-
-            return (
-                categoryMatch &&
-                conditionMatch &&
-                priceMatch
-            );
-        })
-        .sort((a, b) => {
-
-            if (sortBy === "Price: Low to High") {
-                return a.price - b.price;
-            }
-
-            if (sortBy === "Price: High to Low") {
-                return b.price - a.price;
-            }
-
-            return 0;
-        });
-
-
-    // =========================
-    // CLEAR FILTERS
-    // =========================
-
-    const clearFilters = () => {
-
-        setCategory("All Categories");
-        setCondition("All");
-        setMaxPrice("");
-        setSortBy("Default");
-
+        next.delete("page");
+        setSearchParams(next, { replace: true });
     };
 
+    const setPage = (nextPage) => {
+        const next = new URLSearchParams(searchParams);
+
+        if (nextPage <= 1) next.delete("page");
+        else next.set("page", String(nextPage));
+
+        setSearchParams(next);
+    };
+
+    const resetFilters = () => {
+        setSearchParams({}, { replace: true });
+    };
+
+    const filteredListings = useMemo(() => {
+        const term = query.trim().toLowerCase();
+        const priceLimit = maxPrice === "" ? null : Number(maxPrice);
+
+        return allListings
+            .filter((product) => {
+                const categoryMatch =
+                    category === DEFAULT_CATEGORY || product.category === category;
+                const conditionMatch =
+                    condition === DEFAULT_CONDITION || product.condition === condition;
+                const priceMatch = priceLimit === null || Number(product.price) <= priceLimit;
+                const verifiedMatch = !verifiedOnly || product.verified;
+                const queryMatch =
+                    !term ||
+                    [
+                        product.name,
+                        product.category,
+                        product.condition,
+                        product.seller,
+                        product.location,
+                        product.description
+                    ]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toLowerCase()
+                        .includes(term);
+
+                return (
+                    categoryMatch &&
+                    conditionMatch &&
+                    priceMatch &&
+                    verifiedMatch &&
+                    queryMatch
+                );
+            })
+            .sort((first, second) => {
+                if (sortBy === "Price: Low to High") {
+                    return first.price - second.price || second.postedAt - first.postedAt;
+                }
+                if (sortBy === "Price: High to Low") {
+                    return second.price - first.price || second.postedAt - first.postedAt;
+                }
+                return second.postedAt - first.postedAt;
+            });
+    }, [allListings, category, condition, maxPrice, query, sortBy, verifiedOnly]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredListings.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages);
+    const startIndex = (safePage - 1) * PAGE_SIZE;
+    const pageListings = filteredListings.slice(startIndex, startIndex + PAGE_SIZE);
+
+    const activeFilters = [];
+
+    if (query.trim()) {
+        activeFilters.push({
+            key: "q",
+            label: `Search: “${query.trim()}”`,
+            clear: () => setFilter("q", "")
+        });
+    }
+    if (category !== DEFAULT_CATEGORY) {
+        activeFilters.push({
+            key: "category",
+            label: category,
+            clear: () => setFilter("category", "")
+        });
+    }
+    if (condition !== DEFAULT_CONDITION) {
+        activeFilters.push({
+            key: "condition",
+            label: condition,
+            clear: () => setFilter("condition", "")
+        });
+    }
+    if (maxPrice !== "") {
+        activeFilters.push({
+            key: "maxPrice",
+            label: `Under ₹${Number(maxPrice).toLocaleString("en-IN")}`,
+            clear: () => setFilter("maxPrice", "")
+        });
+    }
+    if (verifiedOnly) {
+        activeFilters.push({
+            key: "verified",
+            label: "Verified only",
+            clear: () => setFilter("verified", "")
+        });
+    }
+
+    const hasFilters = activeFilters.length > 0 || sortBy !== DEFAULT_SORT;
 
     return (
-        <div className="products-page">
-
-            {/* =========================
-                NAVBAR
-            ========================= */}
-
+        <div className="app-page">
             <Nav />
 
-
-            {/* =========================
-                HERO
-            ========================= */}
-
-            <section className="products-hero">
-
-                <h1>
-                    Buy & Sell Within Rajagiri
-                </h1>
-
-                <p>
-                    Find textbooks, gadgets, furniture,
-                    sports gear and more from fellow students.
-                </p>
-
-            </section>
-
-
-            {/* =========================
-                MAIN CONTENT
-            ========================= */}
-
-            <main className="products-content">
-
-
-                {/* =========================
-                    FILTERS
-                ========================= */}
-
-                <aside className="filters">
-
-                    <h3>
-                        Filters
-                    </h3>
-
-
-                    {/* Category */}
-
-                    <label>
-                        Category
-                    </label>
-
-                    <select
-                        value={category}
-                        onChange={(e) =>
-                            setCategory(e.target.value)
-                        }
-                    >
-
-                        <option>
-                            All Categories
-                        </option>
-
-                        <option>
-                            Electronics
-                        </option>
-
-                        <option>
-                            Books
-                        </option>
-
-                        <option>
-                            Cycles
-                        </option>
-
-                        <option>
-                            Furniture
-                        </option>
-
-                        <option>
-                            Sports
-                        </option>
-
-                        <option>
-                            Hostel Essentials
-                        </option>
-
-                        <option>
-                            Others
-                        </option>
-
-                    </select>
-
-
-                    {/* Condition */}
-
-                    <label>
-                        Condition
-                    </label>
-
-                    <select
-                        value={condition}
-                        onChange={(e) =>
-                            setCondition(e.target.value)
-                        }
-                    >
-
-                        <option>
-                            All
-                        </option>
-
-                        <option>
-                            New
-                        </option>
-
-                        <option>
-                            Used
-                        </option>
-
-                    </select>
-
-
-                    {/* Maximum Price */}
-
-                    <label>
-                        Maximum Price (₹)
-                    </label>
-
-                    <input
-                        type="number"
-                        placeholder="Enter maximum price"
-                        value={maxPrice}
-                        onChange={(e) =>
-                            setMaxPrice(e.target.value)
-                        }
-                    />
-
-
-                    {/* Sort */}
-
-                    <label>
-                        Sort By
-                    </label>
-
-                    <select
-                        value={sortBy}
-                        onChange={(e) =>
-                            setSortBy(e.target.value)
-                        }
-                    >
-
-                        <option>
-                            Default
-                        </option>
-
-                        <option>
-                            Price: Low to High
-                        </option>
-
-                        <option>
-                            Price: High to Low
-                        </option>
-
-                    </select>
-
-
-                    {/* Apply */}
-
-                    <button
-                        className="apply-btn"
-                    >
-                        Apply Filters
-                    </button>
-
-
-                    {/* Clear */}
-
-                    <button
-                        className="clear-btn"
-                        onClick={clearFilters}
-                    >
-                        Clear Filters
-                    </button>
-
-                </aside>
-
-
-                {/* =========================
-                    PRODUCT AREA
-                ========================= */}
-
-                <section className="product-area">
-
-
-                    {/* Heading */}
-
-                    <div className="product-heading">
-
-                        <h2>
-                            Latest Listings
-                        </h2>
-
-                        <span>
-                            {filteredProducts.length} Products Found
-                        </span>
-
-                    </div>
-
-
-                    {/* Product Grid */}
-
-                    <div className="products-grid">
-
-                        {filteredProducts.map((product) => (
-
-                            <div
-                                className="product-card"
-                                key={product.id}
-                            >
-
-
-                                {/* Product Image */}
-
-                                <div className="product-card-image">
-
-                                    <img
-                                        src={`/${product.image}`}
-                                        alt={product.name}
-                                    />
-
-                                </div>
-
-
-                                {/* Product Information */}
-
-                                <div className="product-card-info">
-
-                                    <h3>
-                                        {product.name}
-                                    </h3>
-
-
-                                    <p className="product-price">
-                                        ₹{product.price}
-                                    </p>
-
-
-                                    <span className="condition">
-                                        {product.condition}
-                                    </span>
-
-
-                                    <p className="seller">
-                                        👤 {product.seller}
-                                    </p>
-
-
-                                    <p className="location">
-                                        📍 {product.location}
-                                    </p>
-
-
-                                    <p className="posted">
-                                        🕒 {product.posted}
-                                    </p>
-
-
-                                    {/* View Details */}
-
-                                    <button
-                                        className="view-details-btn"
-                                        onClick={() =>
-                                            navigate(
-                                                `/product/${product.id}`
-                                            )
-                                        }
-                                    >
-                                        View Details
-                                    </button>
-
-                                </div>
-
+            <main className="app-main">
+                <div className="container buy-page">
+                    <header className="page-heading buy-heading">
+                        <span className="eyebrow">Rajagiri Marketplace</span>
+                        <h1>Browse listings</h1>
+                        <p>
+                            Search the campus catalogue, compare prices, and find what you need.
+                        </p>
+                    </header>
+
+                    <div className="buy-layout">
+                        <aside className="buy-filters" aria-label="Filter listings">
+                            <div className="buy-filters__head">
+                                <h2>Filters</h2>
+                                <button
+                                    type="button"
+                                    className="buy-reset"
+                                    onClick={resetFilters}
+                                    disabled={!hasFilters}
+                                >
+                                    Reset
+                                </button>
                             </div>
 
-                        ))}
+                            <div className="field">
+                                <label className="field-label" htmlFor="filter-search">
+                                    Search
+                                </label>
+                                <input
+                                    id="filter-search"
+                                    className="input"
+                                    type="search"
+                                    placeholder="Books, cycles, hostel..."
+                                    value={query}
+                                    onChange={(event) => setFilter("q", event.target.value)}
+                                />
+                            </div>
 
+                            <div className="field">
+                                <label className="field-label" htmlFor="filter-category">
+                                    Category
+                                </label>
+                                <select
+                                    id="filter-category"
+                                    className="select"
+                                    value={category}
+                                    onChange={(event) =>
+                                        setFilter(
+                                            "category",
+                                            event.target.value === DEFAULT_CATEGORY
+                                                ? ""
+                                                : event.target.value
+                                        )
+                                    }
+                                >
+                                    <option>{DEFAULT_CATEGORY}</option>
+                                    {CATEGORIES.map((item) => (
+                                        <option key={item}>{item}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="field">
+                                <label className="field-label" htmlFor="filter-condition">
+                                    Condition
+                                </label>
+                                <select
+                                    id="filter-condition"
+                                    className="select"
+                                    value={condition}
+                                    onChange={(event) =>
+                                        setFilter(
+                                            "condition",
+                                            event.target.value === DEFAULT_CONDITION
+                                                ? ""
+                                                : event.target.value
+                                        )
+                                    }
+                                >
+                                    <option>{DEFAULT_CONDITION}</option>
+                                    {CONDITIONS.map((item) => (
+                                        <option key={item}>{item}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="field">
+                                <label className="field-label" htmlFor="filter-price">
+                                    Maximum price (₹)
+                                </label>
+                                <input
+                                    id="filter-price"
+                                    className="input"
+                                    type="number"
+                                    min="0"
+                                    inputMode="numeric"
+                                    placeholder="Any price"
+                                    value={maxPrice}
+                                    onChange={(event) => setFilter("maxPrice", event.target.value)}
+                                />
+                                <div className="buy-presets">
+                                    {PRICE_PRESETS.map((preset) => (
+                                        <button
+                                            key={preset.value}
+                                            type="button"
+                                            className={
+                                                maxPrice === String(preset.value) ? "is-active" : ""
+                                            }
+                                            onClick={() =>
+                                                setFilter(
+                                                    "maxPrice",
+                                                    maxPrice === String(preset.value)
+                                                        ? ""
+                                                        : String(preset.value)
+                                                )
+                                            }
+                                        >
+                                            {preset.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="field">
+                                <label className="field-label" htmlFor="filter-sort">
+                                    Sort by
+                                </label>
+                                <select
+                                    id="filter-sort"
+                                    className="select"
+                                    value={sortBy}
+                                    onChange={(event) =>
+                                        setFilter(
+                                            "sort",
+                                            event.target.value === DEFAULT_SORT
+                                                ? ""
+                                                : event.target.value
+                                        )
+                                    }
+                                >
+                                    {SORT_OPTIONS.map((option) => (
+                                        <option key={option}>{option}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <label className="checkbox-row buy-verified">
+                                <input
+                                    type="checkbox"
+                                    checked={verifiedOnly}
+                                    onChange={(event) =>
+                                        setFilter("verified", event.target.checked ? "1" : "")
+                                    }
+                                />
+                                <span>Verified listings only</span>
+                            </label>
+                        </aside>
+
+                        <section className="buy-results" aria-label="Listings">
+                            <div className="buy-results__head">
+                                <div>
+                                    <h2>{category === DEFAULT_CATEGORY ? "All listings" : category}</h2>
+                                    <p>
+                                        {filteredListings.length}{" "}
+                                        {filteredListings.length === 1 ? "listing" : "listings"} found
+                                    </p>
+                                </div>
+                            </div>
+
+                            {activeFilters.length > 0 && (
+                                <div className="buy-active-filters" aria-label="Active filters">
+                                    <span>Active filters</span>
+                                    <div>
+                                        {activeFilters.map((filter) => (
+                                            <button
+                                                key={filter.key}
+                                                type="button"
+                                                className="buy-filter-chip"
+                                                onClick={filter.clear}
+                                                aria-label={`Remove filter: ${filter.label}`}
+                                            >
+                                                {filter.label}
+                                                <span aria-hidden="true">×</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {pageListings.length > 0 ? (
+                                <>
+                                    <div className="listing-grid">
+                                        {pageListings.map((product) => (
+                                            <ProductCard
+                                                key={product.id}
+                                                product={product}
+                                                saved={savedIds.has(String(product.id))}
+                                                onToggleSaved={toggleSaved}
+                                            />
+                                        ))}
+                                    </div>
+
+                                    <div className="buy-pagination">
+                                        <span>
+                                            Showing {startIndex + 1}–
+                                            {Math.min(startIndex + PAGE_SIZE, filteredListings.length)} of{" "}
+                                            {filteredListings.length} listings
+                                        </span>
+
+                                        <div className="buy-pagination__buttons">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPage(safePage - 1)}
+                                                disabled={safePage <= 1}
+                                            >
+                                                Previous
+                                            </button>
+
+                                            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                                                (number) => (
+                                                    <button
+                                                        key={number}
+                                                        type="button"
+                                                        className={number === safePage ? "is-active" : ""}
+                                                        aria-current={number === safePage ? "page" : undefined}
+                                                        onClick={() => setPage(number)}
+                                                    >
+                                                        {number}
+                                                    </button>
+                                                )
+                                            )}
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setPage(safePage + 1)}
+                                                disabled={safePage >= totalPages}
+                                            >
+                                                Next
+                                            </button>
+                                        </div>
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="empty-state buy-empty">
+                                    <h2>No listings match these filters</h2>
+                                    <p>
+                                        Try a different search term, widen your price range, or clear
+                                        the filters to see everything again.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary"
+                                        onClick={resetFilters}
+                                    >
+                                        Clear all filters
+                                    </button>
+                                </div>
+                            )}
+                        </section>
                     </div>
-
-
-                    {/* =========================
-                        NO RESULTS
-                    ========================= */}
-
-                    {filteredProducts.length === 0 && (
-
-                        <div className="no-products">
-
-                            <h3>
-                                No products found
-                            </h3>
-
-                            <p>
-                                Try changing your filters.
-                            </p>
-
-                        </div>
-
-                    )}
-
-                </section>
-
+                </div>
             </main>
 
-
-            {/* =========================
-                FOOTER
-            ========================= */}
-
-            <footer className="products-footer">
-
-
-                <div>
-
-                    <h3>
-                        Spot.
-                    </h3>
-
-                    <p>
-                        Rajagiri Student Marketplace
-                    </p>
-
-                </div>
-
-
-                <div>
-
-                    <h4>
-                        Categories
-                    </h4>
-
-                    <p>
-                        Books
-                    </p>
-
-                    <p>
-                        Electronics
-                    </p>
-
-                    <p>
-                        Furniture
-                    </p>
-
-                    <p>
-                        Sports
-                    </p>
-
-                </div>
-
-
-                <div>
-
-                    <h4>
-                        Support
-                    </h4>
-
-                    <p>
-                        Help
-                    </p>
-
-                    <p>
-                        Contact
-                    </p>
-
-                    <p>
-                        Privacy
-                    </p>
-
-                </div>
-
-            </footer>
-
+            <Footer />
         </div>
     );
 }

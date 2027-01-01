@@ -1,331 +1,188 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Nav from "../../components/nav/nav";
+import Footer from "../../components/Footer/Footer";
+import { getLoggedInUser, updateStoredUser } from "../../lib/auth";
 import "./EditProfile.css";
 
-import Nav from "../../components/Nav/Nav";
-
 function EditProfile() {
-
     const navigate = useNavigate();
+    const user = getLoggedInUser();
 
-
-    // =========================
-    // GET LOGGED-IN USER
-    // =========================
-
-    const storedUser = localStorage.getItem("loggedInUser");
-
-    const user = storedUser
-        ? JSON.parse(storedUser)
-        : null;
-
-
-    // =========================
-    // FORM STATES
-    // =========================
-
-    const [name, setName] = useState(
-        user?.name || ""
-    );
-
-    const [password, setPassword] = useState(
-        user?.password || ""
-    );
-
+    const [name, setName] = useState(user?.name || "");
+    const [password, setPassword] = useState(user?.password || "");
     const [showPassword, setShowPassword] = useState(false);
+    const [errors, setErrors] = useState({});
+    const [feedback, setFeedback] = useState(null);
 
-    const [message, setMessage] = useState("");
+    if (!user) return null;
 
-    const [messageType, setMessageType] = useState("");
+    const initials = (name.trim() || user.name || "Student")
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join("");
 
+    const handleSave = (event) => {
+        event.preventDefault();
 
-    // =========================
-    // SAVE CHANGES
-    // =========================
+        const nextErrors = {};
 
-    const handleSave = (e) => {
+        if (name.trim().length < 2) {
+            nextErrors.name = "Enter your name using at least 2 characters.";
+        }
+        if (password.trim().length < 4) {
+            nextErrors.password = "Password must be at least 4 characters.";
+        }
 
-        e.preventDefault();
-
-        const updatedName = name.trim();
-        const updatedPassword = password.trim();
-
-
-        if (!updatedName) {
-
-            setMessage("Please enter your name.");
-            setMessageType("error");
-
+        if (Object.keys(nextErrors).length > 0) {
+            setErrors(nextErrors);
+            setFeedback({ type: "error", message: "Please fix the highlighted fields." });
             return;
         }
 
-
-        if (!updatedPassword) {
-
-            setMessage("Please enter a password.");
-            setMessageType("error");
-
+        try {
+            updateStoredUser(user, { name, password });
+        } catch {
+            setFeedback({
+                type: "error",
+                message: "The profile could not be saved because browser storage is unavailable."
+            });
             return;
         }
 
-
-        const updatedUser = {
-            ...user,
-            name: updatedName,
-            password: updatedPassword
-        };
-
-
-        // Update account
-
-        localStorage.setItem(
-            `user_${user.uid}`,
-            JSON.stringify(updatedUser)
-        );
-
-
-        // Update current session
-
-        localStorage.setItem(
-            "loggedInUser",
-            JSON.stringify(updatedUser)
-        );
-
-
-        setMessage(
-            "Profile updated successfully!"
-        );
-
-        setMessageType("success");
+        setErrors({});
+        setFeedback({ type: "success", message: "Profile updated successfully." });
     };
 
-
-    // =========================
-    // ACCOUNT NOT FOUND
-    // =========================
-
-    if (!user) {
-
-        return (
-            <div className="edit-profile-page">
-
-                <Nav simple />
-
-                <main className="profile-error">
-
-                    <h2>
-                        You're not logged in
-                    </h2>
-
-                    <p>
-                        Please login to edit your account.
-                    </p>
-
-                    <button
-                        onClick={() => navigate("/")}
-                    >
-                        Go to Login
-                    </button>
-
-                </main>
-
-            </div>
-        );
-    }
-
-
     return (
-        <div className="edit-profile-page">
+        <div className="app-page">
+            <Nav />
 
-            <Nav simple />
+            <main className="app-main">
+                <div className="narrow-container edit-profile-page">
+                    <Link to="/account" className="back-link">
+                        ← Back to account
+                    </Link>
 
+                    <header className="page-heading edit-profile-heading">
+                        <span className="eyebrow">Account settings</span>
+                        <h1>Edit profile</h1>
+                        <p>Update the name and password stored for this local account.</p>
+                    </header>
 
-            {/* =========================
-                EDIT PROFILE
-            ========================= */}
-
-            <main className="edit-profile-container">
-
-                <div className="edit-profile-card">
-
-
-                    {/* Profile header */}
-
-                    <div className="edit-profile-header">
-
-                        <div className="profile-avatar">
-
-                            {name.trim()
-                                ? name
-                                    .trim()
-                                    .charAt(0)
-                                    .toUpperCase()
-                                : "A"}
-
+                    <form className="edit-profile-card" onSubmit={handleSave} noValidate>
+                        <div className="edit-profile-summary">
+                            <span className="edit-profile-summary__avatar" aria-hidden="true">
+                                {initials || "S"}
+                            </span>
+                            <div>
+                                <strong>{name.trim() || user.name}</strong>
+                                <span>College UID: {user.uid}</span>
+                            </div>
                         </div>
 
-
-                        <h2>
-                            Edit Profile
-                        </h2>
-
-
-                        <p>
-                            Update your account information
-                        </p>
-
-                    </div>
-
-
-                    {/* Form */}
-
-                    <form
-                        className="edit-profile-form"
-                        onSubmit={handleSave}
-                    >
-
-
-                        {/* Name */}
-
-                        <div className="form-group">
-
-                            <label htmlFor="name">
-                                Name
+                        <div className="field">
+                            <label className="field-label" htmlFor="edit-name">
+                                Full name
                             </label>
-
                             <input
-                                id="name"
+                                id="edit-name"
+                                className="input"
                                 type="text"
                                 value={name}
-                                onChange={(e) =>
-                                    setName(e.target.value)
-                                }
+                                maxLength={60}
+                                aria-invalid={Boolean(errors.name)}
+                                onChange={(event) => {
+                                    setName(event.target.value);
+                                    if (errors.name) {
+                                        setErrors((previous) => ({ ...previous, name: "" }));
+                                    }
+                                }}
                                 placeholder="Enter your name"
                             />
-
+                            {errors.name && <span className="field-error">{errors.name}</span>}
                         </div>
 
-
-                        {/* UID */}
-
-                        <div className="form-group">
-
-                            <label htmlFor="uid">
+                        <div className="field">
+                            <label className="field-label" htmlFor="edit-uid">
                                 College UID
                             </label>
-
                             <input
-                                id="uid"
+                                id="edit-uid"
+                                className="input"
                                 type="text"
                                 value={user.uid}
                                 disabled
                             />
-
-                            <small>
-                                Your College UID cannot be changed.
-                            </small>
-
+                            <span className="field-hint">
+                                Your College UID identifies the account and cannot be changed.
+                            </span>
                         </div>
 
-
-                        {/* Password */}
-
-                        <div className="form-group">
-
-                            <label htmlFor="password">
+                        <div className="field">
+                            <label className="field-label" htmlFor="edit-password">
                                 Password
                             </label>
-
-                            <div className="password-wrapper">
-
+                            <div className="edit-password-field">
                                 <input
-                                    id="password"
-                                    type={
-                                        showPassword
-                                            ? "text"
-                                            : "password"
-                                    }
+                                    id="edit-password"
+                                    className="input"
+                                    type={showPassword ? "text" : "password"}
                                     value={password}
-                                    onChange={(e) =>
-                                        setPassword(
-                                            e.target.value
-                                        )
-                                    }
+                                    aria-invalid={Boolean(errors.password)}
+                                    onChange={(event) => {
+                                        setPassword(event.target.value);
+                                        if (errors.password) {
+                                            setErrors((previous) => ({
+                                                ...previous,
+                                                password: ""
+                                            }));
+                                        }
+                                    }}
                                     placeholder="Enter your password"
+                                    autoComplete="new-password"
                                 />
-
                                 <button
                                     type="button"
-                                    className="password-toggle"
-                                    onClick={() =>
-                                        setShowPassword(
-                                            !showPassword
-                                        )
-                                    }
+                                    className="edit-password-toggle"
+                                    onClick={() => setShowPassword((visible) => !visible)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
                                 >
-                                    {showPassword
-                                        ? "Hide"
-                                        : "Show"}
+                                    {showPassword ? "Hide" : "Show"}
                                 </button>
-
                             </div>
-
+                            {errors.password && (
+                                <span className="field-error">{errors.password}</span>
+                            )}
                         </div>
 
-
-                        {/* Message */}
-
-                        {message && (
-
+                        {feedback && (
                             <div
-                                className={`profile-message ${messageType}`}
+                                className={`alert alert--${feedback.type}`}
+                                role={feedback.type === "error" ? "alert" : "status"}
                             >
-                                {message}
+                                {feedback.message}
                             </div>
-
                         )}
 
-
-                        {/* Buttons */}
-
-                        <div className="profile-buttons">
-
+                        <div className="edit-profile-actions">
                             <button
                                 type="button"
-                                className="cancel-profile-btn"
-                                onClick={() =>
-                                    navigate("/account")
-                                }
+                                className="btn btn-secondary btn-lg"
+                                onClick={() => navigate("/account")}
                             >
                                 Cancel
                             </button>
-
-
-                            <button
-                                type="submit"
-                                className="save-profile-btn"
-                            >
-                                Save Changes
+                            <button type="submit" className="btn btn-primary btn-lg">
+                                Save changes
                             </button>
-
                         </div>
-
                     </form>
-
-
-                    <button
-                        className="back-account-btn"
-                        onClick={() =>
-                            navigate("/account")
-                        }
-                    >
-                        ← Back to Account
-                    </button>
-
                 </div>
-
             </main>
 
+            <Footer />
         </div>
     );
 }

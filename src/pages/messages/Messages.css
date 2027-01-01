@@ -1,0 +1,110 @@
+.messages-page {
+    padding-top: clamp(30px, 4vw, 48px);
+}
+
+.messages-heading {
+    margin-bottom: 24px;
+}
+
+.messages-list {
+    display: grid;
+    gap: 10px;
+}
+
+.message-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.message-card:hover {
+    border-color: #c4d6ee;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.message-card__image {
+    flex: none;
+    width: 86px;
+    height: 70px;
+    border-radius: 11px;
+    object-fit: cover;
+    background: var(--surface-2);
+}
+
+.message-card__copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+}
+
+.message-card__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.message-card__top strong {
+    overflow: hidden;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-card__top span {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+}
+
+.message-card__listing {
+    margin-top: 1px;
+    overflow: hidden;
+    color: var(--brand);
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-card__copy p {
+    margin: 4px 0 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-card__arrow {
+    flex: none;
+    padding-right: 6px;
+    color: #9aa9bd;
+    font-size: 1.15rem;
+}
+
+@media (max-width: 560px) {
+    .message-card {
+        align-items: flex-start;
+        gap: 11px;
+        padding: 10px;
+    }
+
+    .message-card__image {
+        width: 68px;
+        height: 64px;
+    }
+
+    .message-card__arrow {
+        display: none;
+    }
+}

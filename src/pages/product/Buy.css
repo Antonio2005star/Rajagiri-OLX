@@ -1,0 +1,247 @@
+.buy-page {
+    padding-top: clamp(30px, 4vw, 48px);
+}
+
+.buy-heading {
+    margin-bottom: 24px;
+}
+
+.buy-layout {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+}
+
+.buy-filters {
+    position: sticky;
+    top: 94px;
+    display: grid;
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.buy-filters__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 2px;
+}
+
+.buy-filters__head h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.buy-reset {
+    padding: 5px 7px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--brand);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.buy-reset:hover:not(:disabled) {
+    background: var(--brand-soft);
+}
+
+.buy-reset:disabled {
+    color: #9ca7b7;
+}
+
+.buy-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.buy-presets button {
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.buy-presets button:hover {
+    border-color: #b8cbe4;
+    background: var(--brand-soft);
+    color: var(--brand);
+}
+
+.buy-presets button.is-active {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: #ffffff;
+}
+
+.buy-verified {
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+}
+
+.buy-results {
+    min-width: 0;
+}
+
+.buy-results__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.buy-results__head h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.buy-results__head p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 0.84rem;
+}
+
+.buy-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.buy-active-filters > span {
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.buy-active-filters > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.buy-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 9px;
+    border: 1px solid #bfd4ee;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand-strong);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.buy-filter-chip:hover {
+    background: #d9e8fb;
+}
+
+.buy-filter-chip span {
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.buy-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+.buy-pagination > span {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.buy-pagination__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.buy-pagination__buttons button {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.buy-pagination__buttons button:hover:not(:disabled) {
+    border-color: #b7c9e1;
+    background: var(--surface-2);
+}
+
+.buy-pagination__buttons button.is-active {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: #ffffff;
+}
+
+.buy-pagination__buttons button:disabled {
+    opacity: 0.42;
+}
+
+.buy-empty {
+    margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+    .buy-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .buy-filters {
+        position: static;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px 18px;
+    }
+
+    .buy-filters__head,
+    .buy-verified {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .buy-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .buy-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .buy-pagination__buttons {
+        width: 100%;
+    }
+
+    .buy-pagination__buttons button {
+        flex: 1;
+    }
+}

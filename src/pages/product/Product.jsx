@@ -1,270 +1,173 @@
-import React from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useParams } from "react-router-dom";
+import Nav from "../../components/nav/nav";
+import Footer from "../../components/Footer/Footer";
+import useSavedIds from "../../hooks/useSavedIds";
+import { getLoggedInUser } from "../../lib/auth";
+import {
+    PLACEHOLDER_IMAGE,
+    formatPosted,
+    getListingById
+} from "../../lib/listings";
 import "./Product.css";
 
-import products from "../../data/products";
-import Nav from "../../components/Nav/Nav";
-
 function Product() {
-
-    const navigate = useNavigate();
-
     const { id } = useParams();
+    const product = useMemo(() => getListingById(id), [id]);
+    const { savedIds, toggleSaved } = useSavedIds();
 
-    // Find the selected product
-    // Works whether product.id is a number or string
-    const product = products.find(
-        (item) => String(item.id) === String(id)
-    );
+    const user = getLoggedInUser();
+    const saved = product ? savedIds.has(String(product.id)) : false;
+    const isOwnListing = Boolean(user && product?.sellerUid === user.uid);
 
-
-    // =========================
-    // PRODUCT NOT FOUND
-    // =========================
+    const handleImageError = (event) => {
+        event.currentTarget.onerror = null;
+        event.currentTarget.src = PLACEHOLDER_IMAGE;
+    };
 
     if (!product) {
-
         return (
-            <div className="product-page">
-
+            <div className="app-page">
                 <Nav />
-
-                <main className="product-not-found">
-
-                    <h2>
-                        Product Not Found
-                    </h2>
-
-                    <p>
-                        The product you are looking for does not exist.
-                    </p>
-
-                    <button
-                        onClick={() => navigate("/products")}
-                    >
-                        Back to Products
-                    </button>
-
+                <main className="app-main product-missing">
+                    <div className="narrow-container empty-state">
+                        <h1>Product not found</h1>
+                        <p>
+                            This listing may have been removed, or the link does not match an
+                            item on Spot.
+                        </p>
+                        <Link to="/buy" className="btn btn-primary">
+                            Back to marketplace
+                        </Link>
+                    </div>
                 </main>
-
+                <Footer />
             </div>
         );
     }
 
-
     return (
-        <div className="product-page">
+        <div className="app-page">
+            <Nav />
 
-            {/* =========================
-                NAVBAR
-            ========================= */}
-
-            <Nav simple/>
-
-
-            {/* =========================
-                PRODUCT DETAILS
-            ========================= */}
-
-            <main className="product-details-container">
-
-                <div className="product-details-card">
-
-
-                    {/* =========================
-                        PRODUCT IMAGE
-                    ========================= */}
-
-                    <div className="product-details-image">
-
-                        <img
-                            src={`/${product.image}`}
-                            alt={product.name}
-                        />
-
-                    </div>
-
-
-                    {/* =========================
-                        PRODUCT INFORMATION
-                    ========================= */}
-
-                    <div className="product-details-info">
-
-
-                        {/* Category */}
-
-                        <span className="product-category">
+            <main className="app-main product-page">
+                <div className="container">
+                    <nav className="product-breadcrumb" aria-label="Breadcrumb">
+                        <Link to="/buy">Marketplace</Link>
+                        <span aria-hidden="true">/</span>
+                        <Link to={`/buy?category=${encodeURIComponent(product.category)}`}>
                             {product.category}
-                        </span>
+                        </Link>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{product.name}</span>
+                    </nav>
 
-
-                        {/* Product Name */}
-
-                        <h1>
-                            {product.name}
-                        </h1>
-
-
-                        {/* Price */}
-
-                        <p className="product-details-price">
-                            ₹{product.price}
-                        </p>
-
-
-                        {/* Condition */}
-
-                        <span className="product-details-condition">
-                            {product.condition}
-                        </span>
-
-
-                        {/* =========================
-                            SELLER INFORMATION
-                        ========================= */}
-
-                        <div className="product-meta">
-
-                            <p>
-                                👤 Seller: {product.seller}
-                            </p>
-
-                            <p>
-                                📍 Location: {product.location}
-                            </p>
-
-                            <p>
-                                🕒 Posted: {product.posted}
-                            </p>
-
+                    <div className="product-layout">
+                        <div className="product-media">
+                            <img
+                                src={product.image}
+                                alt={product.name}
+                                onError={handleImageError}
+                            />
                         </div>
 
+                        <div className="product-info">
+                            <div className="product-info__top">
+                                <div className="product-badges">
+                                    <span className="badge badge--brand">{product.category}</span>
+                                    <span className="badge">{product.condition}</span>
+                                    {product.verified && (
+                                        <span className="badge badge--success">Verified listing</span>
+                                    )}
+                                    {product.isLocal && (
+                                        <span className="badge badge--warning">Your new listing</span>
+                                    )}
+                                </div>
 
-                        {/* =========================
-                            DESCRIPTION
-                        ========================= */}
+                                <button
+                                    type="button"
+                                    className={`product-save ${saved ? "is-saved" : ""}`}
+                                    onClick={() => toggleSaved(product.id)}
+                                    aria-pressed={saved}
+                                    aria-label={saved ? "Remove from saved items" : "Save listing"}
+                                >
+                                    <span aria-hidden="true">{saved ? "♥" : "♡"}</span>
+                                    {saved ? "Saved" : "Save"}
+                                </button>
+                            </div>
 
-                        <div className="product-description">
-
-                            <h3>
-                                Description
-                            </h3>
-
-                            <p>
-                                {product.description ||
-                                    "No description available for this product."}
+                            <h1>{product.name}</h1>
+                            <p className="product-price">
+                                ₹{Number(product.price).toLocaleString("en-IN")}
                             </p>
 
+                            <dl className="product-facts">
+                                <div>
+                                    <dt>Location</dt>
+                                    <dd>{product.location}</dd>
+                                </div>
+                                <div>
+                                    <dt>Posted</dt>
+                                    <dd>{formatPosted(product.postedAt)}</dd>
+                                </div>
+                                <div>
+                                    <dt>Condition</dt>
+                                    <dd>{product.condition}</dd>
+                                </div>
+                            </dl>
+
+                            <div className="product-seller">
+                                <span className="product-seller__avatar" aria-hidden="true">
+                                    {(product.seller || "S").charAt(0).toUpperCase()}
+                                </span>
+                                <div>
+                                    <span>Seller</span>
+                                    <strong>{product.seller}</strong>
+                                </div>
+                            </div>
+
+                            <div className="product-actions">
+                                {isOwnListing ? (
+                                    <div className="alert alert--info product-own-note">
+                                        This is your listing. Chat is available on items listed by
+                                        other sellers.
+                                    </div>
+                                ) : (
+                                    <Link
+                                        to={`/chat/${product.id}`}
+                                        className="btn btn-primary btn-lg product-chat-btn"
+                                    >
+                                        Chat with seller
+                                    </Link>
+                                )}
+
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-lg"
+                                    onClick={() => toggleSaved(product.id)}
+                                    aria-pressed={saved}
+                                >
+                                    {saved ? "♥ Saved" : "♡ Save listing"}
+                                </button>
+                            </div>
+
+                            <section className="product-description" aria-labelledby="description-heading">
+                                <h2 id="description-heading">Description</h2>
+                                <p>
+                                    {product.description ||
+                                        "The seller has not added a description for this item yet. Use chat to ask about its condition, accessories, or pickup details."}
+                                </p>
+                            </section>
+
+                            <Link to="/buy" className="back-link product-back">
+                                ← Back to marketplace
+                            </Link>
                         </div>
-
-
-                        {/* =========================
-                            CHAT BUTTON
-                        ========================= */}
-
-                        <div className="product-actions">
-
-                            <button
-                                className="chat-btn"
-                                onClick={() =>
-                                    navigate(
-                                        `/chat/${product.id}`
-                                    )
-                                }
-                            >
-                                Chat
-                            </button>
-
-                        </div>
-
-
-                        {/* =========================
-                            BACK TO PRODUCTS
-                        ========================= */}
-
-                        <button
-                            className="back-products-btn"
-                            onClick={() =>
-                                navigate("/products")
-                            }
-                        >
-                            ← Back to Products
-                        </button>
-
                     </div>
-
                 </div>
-
             </main>
 
-
-            {/* =========================
-                FOOTER
-            ========================= */}
-
-            <footer className="product-footer">
-
-                <div>
-
-                    <h3>
-                        Spot.
-                    </h3>
-
-                    <p>
-                        Rajagiri Student Marketplace
-                    </p>
-
-                </div>
-
-
-                <div>
-
-                    <h4>
-                        Categories
-                    </h4>
-
-                    <p>
-                        Books
-                    </p>
-
-                    <p>
-                        Electronics
-                    </p>
-
-                    <p>
-                        Furniture
-                    </p>
-
-                    <p>
-                        Sports
-                    </p>
-
-                </div>
-
-
-                <div>
-
-                    <h4>
-                        Support
-                    </h4>
-
-                    <p>
-                        Help
-                    </p>
-
-                    <p>
-                        Contact
-                    </p>
-
-                    <p>
-                        Privacy
-                    </p>
-
-                </div>
-
-            </footer>
-
+            <Footer />
         </div>
     );
 }
