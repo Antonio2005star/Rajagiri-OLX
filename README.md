@@ -1,25 +1,13 @@
-# React + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-
 ## What this project is
 
 Spot — Rajagiri Marketplace is a front-end student marketplace prototype built with React + Vite. It is designed as an OLX-style platform limited to the Rajagiri campus community, where students can browse items, list things for sale, save listings, and chat with sellers.
 
 The project was not meant to be a full production marketplace. It was meant to demonstrate a complete, believable front-end product flow with real interaction and browser-based persistence.
+
+<img width="1440" height="900" alt="1-login-highlighted" src="https://github.com/user-attachments/assets/4c559f47-62a7-4a0b-8d7e-fe61c80ee3f3" />
+<img width="1294" height="2000" alt="2-home-highlighted" src="https://github.com/user-attachments/assets/86361db7-6382-4905-9e62-97e15dbd5cfa" />
+<img width="1440" height="2034" alt="3-buy-highlighted" src="https://github.com/user-attachments/assets/a225c9ba-9a0c-48b2-9f1c-351da02fac55" />
+
 
 ## What I intended to show
 
